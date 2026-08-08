@@ -9,7 +9,6 @@ import type {
   HabitFrequency,
   HabitLog,
   MonarchState,
-  Note,
   Profile,
   Quest,
 } from "@/types";
@@ -68,9 +67,6 @@ interface Actions {
   /** Toggle today's completion for a habit. Returns feedback when newly logged. */
   toggleHabitToday: (habitId: string) => CompletionResult | null;
   deleteHabit: (habitId: string) => void;
-  addNote: (input: { title?: string; body: string; goalId?: string | null }) => Note;
-  updateNote: (id: string, patch: Partial<Pick<Note, "title" | "body" | "goalId">>) => void;
-  deleteNote: (id: string) => void;
   setDailyTarget: (xp: number) => void;
   resetAll: () => void;
 }
@@ -97,7 +93,6 @@ function initialState(): MonarchState {
     quests: [],
     habits: [],
     habitLogs: [],
-    notes: [],
     attributes: emptyAttributes(),
     dailyXpTarget: 100,
   };
@@ -314,37 +309,6 @@ export const useStore = create<Store>()(
           habitLogs: s.habitLogs.filter((l) => l.habitId !== habitId),
         })),
 
-      addNote: (input) => {
-        const now = new Date().toISOString();
-        const note: Note = {
-          id: uid("note_"),
-          title: (input.title ?? "").trim(),
-          body: input.body.trim(),
-          goalId: input.goalId ?? null,
-          createdAt: now,
-          updatedAt: now,
-        };
-        set((s) => ({ notes: [note, ...s.notes] }));
-        return note;
-      },
-
-      updateNote: (id, patch) =>
-        set((s) => ({
-          notes: s.notes.map((n) =>
-            n.id === id
-              ? {
-                  ...n,
-                  ...patch,
-                  title: patch.title !== undefined ? patch.title.trim() : n.title,
-                  body: patch.body !== undefined ? patch.body.trim() : n.body,
-                  updatedAt: new Date().toISOString(),
-                }
-              : n,
-          ),
-        })),
-
-      deleteNote: (id) => set((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
-
       setDailyTarget: (xp) =>
         set(() => ({ dailyXpTarget: Math.max(10, Math.round(xp)) })),
 
@@ -352,7 +316,7 @@ export const useStore = create<Store>()(
     }),
     {
       name: "monarch-os:v1",
-      version: 3,
+      version: 2,
     },
   ),
 );

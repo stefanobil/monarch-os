@@ -4,7 +4,6 @@ import { FeedbackLayer } from "@/components/Feedback";
 import { Home } from "@/screens/Home";
 import { Goals } from "@/screens/Goals";
 import { Quests } from "@/screens/Quests";
-import { Planner } from "@/screens/Planner";
 import { Kingdom } from "@/screens/Kingdom";
 import { Profile } from "@/screens/Profile";
 
@@ -29,7 +28,6 @@ export default function App() {
         {tab === "home" && <Home />}
         {tab === "goals" && <Goals />}
         {tab === "quests" && <Quests />}
-        {tab === "planner" && <Planner />}
         {tab === "kingdom" && <Kingdom />}
         {tab === "profile" && <Profile />}
       </main>

@@ -123,16 +123,6 @@ export interface HabitLog {
   xp: number;
 }
 
-/** A free-form note, optionally linked to a goal. */
-export interface Note {
-  id: string;
-  title: string;
-  body: string;
-  goalId: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
 /** Persisted application state (the whole save file). */
 export interface MonarchState {
   profile: Profile;
@@ -140,7 +130,6 @@ export interface MonarchState {
   quests: Quest[];
   habits: Habit[];
   habitLogs: HabitLog[];
-  notes: Note[];
   attributes: Record<AttributeKey, number>;
   /** Daily XP target used by the Home dashboard progress ring. */
   dailyXpTarget: number;

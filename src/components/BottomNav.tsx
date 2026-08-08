@@ -1,12 +1,11 @@
 import { cx } from "@/lib/util";
 
-export type Tab = "home" | "goals" | "quests" | "planner" | "kingdom" | "profile";
+export type Tab = "home" | "goals" | "quests" | "kingdom" | "profile";
 
 const TABS: Array<{ key: Tab; label: string; icon: string }> = [
   { key: "home", label: "Home", icon: "⌂" },
   { key: "goals", label: "Goals", icon: "⌖" },
   { key: "quests", label: "Quests", icon: "⚔" },
-  { key: "planner", label: "Planner", icon: "◷" },
   { key: "kingdom", label: "Kingdom", icon: "♛" },
   { key: "profile", label: "Profile", icon: "◈" },
 ];
