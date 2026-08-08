@@ -59,11 +59,15 @@ npm run dev        # start the app (http://localhost:5173)
 Other scripts:
 
 ```bash
-npm run test       # unit tests (XP engine + /goal decomposition)
+npm run test       # unit tests (XP engine, /goal, habits, analytics)
 npm run typecheck  # TypeScript, no emit
 npm run build      # production build
+npm run build:web  # single self-contained index.html (shareable, no server)
 npm run preview    # preview the production build
 ```
+
+`npm run build:web` inlines all JS/CSS into one `dist/index.html` you can open
+by double-clicking or host anywhere — handy for sharing a working demo.
 
 ## Tech
 
