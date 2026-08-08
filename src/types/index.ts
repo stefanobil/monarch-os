@@ -1,0 +1,95 @@
+/**
+ * MONARCH OS — core domain model.
+ *
+ * The progression spine of the whole product:
+ *   VISION → GOALS → QUESTS → TASKS → XP → ATTRIBUTES → LEVELS → RANK
+ *
+ * Every meaningful entity connects back to a goal (the /goal principle).
+ */
+
+/** The six default life attributes ("territories" of the Kingdom). */
+export type AttributeKey =
+  | "body"
+  | "mind"
+  | "wealth"
+  | "creation"
+  | "discipline"
+  | "aura";
+
+export interface AttributeMeta {
+  key: AttributeKey;
+  label: string;
+  blurb: string;
+  /** Tailwind color token used for accents/bars. */
+  color: string;
+  icon: string;
+}
+
+export type Difficulty = "easy" | "medium" | "hard" | "epic" | "legendary";
+
+export type QuestStatus = "active" | "done" | "skipped";
+
+export type GoalHorizon =
+  | "vision"
+  | "annual"
+  | "quarter"
+  | "monthly"
+  | "weekly";
+
+/** The user's character. Single local profile in Phase 1. */
+export interface Profile {
+  id: string;
+  name: string;
+  avatarSeed: string;
+  /** All-time XP earned. Drives level + rank. */
+  totalXp: number;
+  createdAt: string;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  horizon: GoalHorizon;
+  /** Optional parent goal id — enables the vision→goal hierarchy. */
+  parentId: string | null;
+  attribute: AttributeKey;
+  /** Optional measurable target, e.g. "$5,000/month". */
+  metric?: string;
+  deadline?: string | null;
+  createdAt: string;
+  archivedAt?: string | null;
+}
+
+/**
+ * A Quest is a unit of execution (what the product calls tasks/missions).
+ * It always carries an XP reward and an attribute, and usually a goal.
+ */
+export interface Quest {
+  id: string;
+  title: string;
+  description?: string;
+  goalId: string | null;
+  attribute: AttributeKey;
+  difficulty: Difficulty;
+  xp: number;
+  status: QuestStatus;
+  /** ISO date (YYYY-MM-DD) this quest is scheduled for. */
+  scheduledFor: string;
+  createdAt: string;
+  completedAt?: string | null;
+}
+
+export interface AttributeState {
+  key: AttributeKey;
+  xp: number;
+}
+
+/** Persisted application state (the whole save file). */
+export interface MonarchState {
+  profile: Profile;
+  goals: Goal[];
+  quests: Quest[];
+  attributes: Record<AttributeKey, number>;
+  /** Daily XP target used by the Home dashboard progress ring. */
+  dailyXpTarget: number;
+}
