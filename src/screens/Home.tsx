@@ -5,12 +5,14 @@ import { RankBadge } from "@/components/RankBadge";
 import { Avatar } from "@/components/Avatar";
 import { QuestCard } from "@/components/QuestCard";
 import { HabitCard } from "@/components/HabitCard";
+import { BossCard } from "@/components/BossCard";
 import { WeeklyPulse } from "@/components/WeeklyPulse";
 import { GoalCommand } from "@/components/GoalCommand";
 import { AddQuest } from "@/components/AddQuest";
 import { AddHabit } from "@/components/AddHabit";
 import { nextRank } from "@/lib/xp";
 import { isDueToday } from "@/lib/habits";
+import { isBossDefeated } from "@/lib/boss";
 import { todayISO } from "@/lib/util";
 
 export function Home() {
@@ -19,6 +21,7 @@ export function Home() {
   const goals = useStore((s) => s.goals);
   const habits = useStore((s) => s.habits);
   const habitLogs = useStore((s) => s.habitLogs);
+  const bosses = useStore((s) => s.bosses);
   const dailyTarget = useStore((s) => s.dailyXpTarget);
   const level = useLevel();
 
@@ -49,6 +52,7 @@ export function Home() {
     [activeHabits, habitLogs, today],
   );
 
+  const activeBoss = bosses.find((b) => b.milestones.length > 0 && !isBossDefeated(b));
   const primaryGoal = goals.find((g) => !g.archivedAt);
   const goalTitleOf = (id: string | null) =>
     id ? goals.find((g) => g.id === id)?.title : undefined;
@@ -134,6 +138,14 @@ export function Home() {
           ⚔ Add quest
         </button>
       </div>
+
+      {/* Active Boss Battle */}
+      {activeBoss && (
+        <section>
+          <SectionTitle>Active Boss</SectionTitle>
+          <BossCard boss={activeBoss} compact />
+        </section>
+      )}
 
       {/* HOW AM I PROGRESSING? */}
       <WeeklyPulse />

@@ -158,24 +158,6 @@ export function Profile() {
         </div>
       </section>
 
-      {/* Shadow Army — Phase 4 preview */}
-      <section>
-        <SectionTitle>Shadow Army</SectionTitle>
-        <div className="card grid grid-cols-3 gap-3 p-4">
-          {["The Editor", "The Automator", "The Closer"].map((s) => (
-            <div key={s} className="flex flex-col items-center gap-1 opacity-50">
-              <div className="grid h-12 w-12 place-items-center rounded-xl border border-border bg-void text-lg">
-                🔒
-              </div>
-              <div className="text-[10px] text-faint">{s}</div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-2 text-center text-[11px] text-faint">
-          Unlock Shadows by leveling skills. Arrives in a later phase.
-        </p>
-      </section>
-
       {/* Settings */}
       <section className="space-y-4">
         <SectionTitle>Settings</SectionTitle>

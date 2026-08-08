@@ -123,6 +123,29 @@ export interface HabitLog {
   xp: number;
 }
 
+/** A milestone of a Boss Battle. Completing it deals `hp` damage to the boss. */
+export interface BossMilestone {
+  id: string;
+  label: string;
+  hp: number;
+  done: boolean;
+}
+
+/**
+ * A Boss Battle turns a large goal into a fight: each milestone deals damage,
+ * and the boss is defeated when every milestone is done. HP is derived from
+ * the milestones so state can never desync.
+ */
+export interface Boss {
+  id: string;
+  title: string;
+  goalId: string | null;
+  attribute: AttributeKey;
+  milestones: BossMilestone[];
+  createdAt: string;
+  defeatedAt?: string | null;
+}
+
 /** Persisted application state (the whole save file). */
 export interface MonarchState {
   profile: Profile;
@@ -130,6 +153,7 @@ export interface MonarchState {
   quests: Quest[];
   habits: Habit[];
   habitLogs: HabitLog[];
+  bosses: Boss[];
   attributes: Record<AttributeKey, number>;
   /** Daily XP target used by the Home dashboard progress ring. */
   dailyXpTarget: number;

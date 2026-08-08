@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type {
   AttributeKey,
+  Boss,
   Difficulty,
   Goal,
   GoalHorizon,
@@ -16,7 +17,11 @@ import { ATTRIBUTE_KEYS } from "@/lib/constants";
 import { decomposeGoal, xpForDifficulty } from "@/lib/decompose";
 import { getLevelProgress, levelForXp } from "@/lib/xp";
 import { loggedToday } from "@/lib/habits";
+import { isBossDefeated } from "@/lib/boss";
 import { todayISO, uid } from "@/lib/util";
+
+/** XP awarded for defeating a Boss Battle (legendary-tier reward). */
+export const BOSS_DEFEAT_XP = 300;
 
 /** Result returned when completing a quest, so the UI can animate feedback. */
 export interface CompletionResult {
@@ -67,6 +72,12 @@ interface Actions {
   /** Toggle today's completion for a habit. Returns feedback when newly logged. */
   toggleHabitToday: (habitId: string) => CompletionResult | null;
   deleteHabit: (habitId: string) => void;
+  addBoss: (input: { title: string; goalId?: string | null; attribute?: AttributeKey }) => Boss;
+  addBossMilestone: (bossId: string, label: string, hp: number) => void;
+  /** Toggle a milestone. Returns XP feedback when this defeats the boss. */
+  toggleBossMilestone: (bossId: string, milestoneId: string) => CompletionResult | null;
+  deleteBossMilestone: (bossId: string, milestoneId: string) => void;
+  deleteBoss: (bossId: string) => void;
   setDailyTarget: (xp: number) => void;
   resetAll: () => void;
 }
@@ -93,6 +104,7 @@ function initialState(): MonarchState {
     quests: [],
     habits: [],
     habitLogs: [],
+    bosses: [],
     attributes: emptyAttributes(),
     dailyXpTarget: 100,
   };
@@ -309,6 +321,102 @@ export const useStore = create<Store>()(
           habitLogs: s.habitLogs.filter((l) => l.habitId !== habitId),
         })),
 
+      addBoss: (input) => {
+        const goal = input.goalId ? get().goals.find((g) => g.id === input.goalId) : undefined;
+        const boss: Boss = {
+          id: uid("boss_"),
+          title: input.title.trim(),
+          goalId: input.goalId ?? null,
+          attribute: input.attribute ?? goal?.attribute ?? "discipline",
+          milestones: [],
+          createdAt: new Date().toISOString(),
+          defeatedAt: null,
+        };
+        set((s) => ({ bosses: [boss, ...s.bosses] }));
+        return boss;
+      },
+
+      addBossMilestone: (bossId, label, hp) =>
+        set((s) => ({
+          bosses: s.bosses.map((b) =>
+            b.id === bossId
+              ? {
+                  ...b,
+                  milestones: [
+                    ...b.milestones,
+                    {
+                      id: uid("bm_"),
+                      label: label.trim(),
+                      hp: Math.max(10, Math.round(hp)),
+                      done: false,
+                    },
+                  ],
+                }
+              : b,
+          ),
+        })),
+
+      toggleBossMilestone: (bossId, milestoneId) => {
+        const boss = get().bosses.find((b) => b.id === bossId);
+        if (!boss) return null;
+        const wasDefeated = isBossDefeated(boss);
+        const updated: Boss = {
+          ...boss,
+          milestones: boss.milestones.map((m) =>
+            m.id === milestoneId ? { ...m, done: !m.done } : m,
+          ),
+        };
+        const nowDefeated = isBossDefeated(updated);
+
+        // Defeat transition: award XP once.
+        if (!wasDefeated && nowDefeated) {
+          updated.defeatedAt = new Date().toISOString();
+          const before = levelForXp(get().profile.totalXp);
+          const after = levelForXp(get().profile.totalXp + BOSS_DEFEAT_XP);
+          set((s) => ({
+            bosses: s.bosses.map((b) => (b.id === bossId ? updated : b)),
+            ...applyXp(s, boss.attribute, BOSS_DEFEAT_XP),
+          }));
+          return {
+            xpGained: BOSS_DEFEAT_XP,
+            attribute: boss.attribute,
+            leveledUp: after > before,
+            newLevel: after,
+          };
+        }
+
+        // Un-defeat transition: roll the reward back.
+        if (wasDefeated && !nowDefeated) {
+          updated.defeatedAt = null;
+          set((s) => ({
+            bosses: s.bosses.map((b) => (b.id === bossId ? updated : b)),
+            profile: {
+              ...s.profile,
+              totalXp: Math.max(0, s.profile.totalXp - BOSS_DEFEAT_XP),
+            },
+            attributes: {
+              ...s.attributes,
+              [boss.attribute]: Math.max(0, s.attributes[boss.attribute] - BOSS_DEFEAT_XP),
+            },
+          }));
+          return null;
+        }
+
+        set((s) => ({ bosses: s.bosses.map((b) => (b.id === bossId ? updated : b)) }));
+        return null;
+      },
+
+      deleteBossMilestone: (bossId, milestoneId) =>
+        set((s) => ({
+          bosses: s.bosses.map((b) =>
+            b.id === bossId
+              ? { ...b, milestones: b.milestones.filter((m) => m.id !== milestoneId) }
+              : b,
+          ),
+        })),
+
+      deleteBoss: (bossId) => set((s) => ({ bosses: s.bosses.filter((b) => b.id !== bossId) })),
+
       setDailyTarget: (xp) =>
         set(() => ({ dailyXpTarget: Math.max(10, Math.round(xp)) })),
 
@@ -316,7 +424,7 @@ export const useStore = create<Store>()(
     }),
     {
       name: "monarch-os:v1",
-      version: 2,
+      version: 3,
     },
   ),
 );
