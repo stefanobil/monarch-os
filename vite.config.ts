@@ -14,6 +14,11 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    // In single-file mode, inline every asset (incl. the intro video) as a
+    // data URL so the published artifact stays fully self-contained.
+    assetsInlineLimit: singleFile ? 20_000_000 : 4096,
+  },
   server: {
     host: true,
     port: 5173,

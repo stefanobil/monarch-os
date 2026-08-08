@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { BottomNav, type Tab } from "@/components/BottomNav";
 import { FeedbackLayer } from "@/components/Feedback";
+import { SplashScreen } from "@/components/SplashScreen";
 import { Home } from "@/screens/Home";
 import { Goals } from "@/screens/Goals";
 import { Quests } from "@/screens/Quests";
@@ -9,6 +10,9 @@ import { Profile } from "@/screens/Profile";
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("home");
+  const [showSplash, setShowSplash] = useState(true);
+
+  if (showSplash) return <SplashScreen onDone={() => setShowSplash(false)} />;
 
   return (
     <div className="mx-auto flex min-h-full max-w-md flex-col">
