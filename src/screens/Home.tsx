@@ -3,20 +3,27 @@ import { useStore, useLevel } from "@/store/useStore";
 import { ProgressBar, ProgressRing, SectionTitle, EmptyState } from "@/components/ui";
 import { RankBadge } from "@/components/RankBadge";
 import { QuestCard } from "@/components/QuestCard";
+import { HabitCard } from "@/components/HabitCard";
+import { WeeklyPulse } from "@/components/WeeklyPulse";
 import { GoalCommand } from "@/components/GoalCommand";
 import { AddQuest } from "@/components/AddQuest";
+import { AddHabit } from "@/components/AddHabit";
 import { nextRank } from "@/lib/xp";
+import { isDueToday } from "@/lib/habits";
 import { todayISO } from "@/lib/util";
 
 export function Home() {
   const profile = useStore((s) => s.profile);
   const quests = useStore((s) => s.quests);
   const goals = useStore((s) => s.goals);
+  const habits = useStore((s) => s.habits);
+  const habitLogs = useStore((s) => s.habitLogs);
   const dailyTarget = useStore((s) => s.dailyXpTarget);
   const level = useLevel();
 
   const [goalOpen, setGoalOpen] = useState(false);
   const [questOpen, setQuestOpen] = useState(false);
+  const [habitOpen, setHabitOpen] = useState(false);
 
   const today = todayISO();
   const todaysQuests = useMemo(
@@ -25,12 +32,20 @@ export function Home() {
   );
   const activeToday = todaysQuests.filter((q) => q.status !== "done");
 
-  const xpToday = useMemo(
-    () =>
-      quests
-        .filter((q) => q.status === "done" && q.completedAt?.startsWith(today))
-        .reduce((sum, q) => sum + q.xp, 0),
-    [quests, today],
+  const xpToday = useMemo(() => {
+    const questXp = quests
+      .filter((q) => q.status === "done" && q.completedAt?.startsWith(today))
+      .reduce((sum, q) => sum + q.xp, 0);
+    const habitXp = habitLogs
+      .filter((l) => l.date === today)
+      .reduce((sum, l) => sum + l.xp, 0);
+    return questXp + habitXp;
+  }, [quests, habitLogs, today]);
+
+  const activeHabits = useMemo(() => habits.filter((h) => !h.archivedAt), [habits]);
+  const dueHabits = useMemo(
+    () => activeHabits.filter((h) => isDueToday(h, habitLogs, today)),
+    [activeHabits, habitLogs, today],
   );
 
   const primaryGoal = goals.find((g) => !g.archivedAt);
@@ -100,6 +115,40 @@ export function Home() {
         </button>
       </div>
 
+      {/* HOW AM I PROGRESSING? */}
+      <WeeklyPulse />
+
+      {/* Habits due today */}
+      <section>
+        <SectionTitle
+          action={
+            <button onClick={() => setHabitOpen(true)} className="text-xs text-primary-soft">
+              + habit
+            </button>
+          }
+        >
+          Habits {activeHabits.length > 0 && dueHabits.length === 0 && "· all done ✓"}
+        </SectionTitle>
+        {activeHabits.length === 0 ? (
+          <button
+            onClick={() => setHabitOpen(true)}
+            className="card w-full px-4 py-3 text-left text-xs text-muted hover:border-primary/40"
+          >
+            🔥 Build a habit to start a streak. Consistency is how identity is made.
+          </button>
+        ) : dueHabits.length === 0 ? (
+          <div className="card px-4 py-3 text-xs text-muted">
+            Every habit is done for today. Consistency compounds. 🔥
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {dueHabits.map((h) => (
+              <HabitCard key={h.id} habit={h} showDelete={false} />
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* WHAT SHOULD I DO NOW? */}
       <section>
         <SectionTitle
@@ -133,6 +182,7 @@ export function Home() {
 
       <GoalCommand open={goalOpen} onClose={() => setGoalOpen(false)} />
       <AddQuest open={questOpen} onClose={() => setQuestOpen(false)} />
+      <AddHabit open={habitOpen} onClose={() => setHabitOpen(false)} />
     </div>
   );
 }

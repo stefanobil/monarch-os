@@ -3,41 +3,67 @@ import { useStore } from "@/store/useStore";
 import { SectionTitle, EmptyState, ProgressBar } from "@/components/ui";
 import { GoalCommand } from "@/components/GoalCommand";
 import { attributeMeta, HORIZON_LABEL } from "@/lib/constants";
-import type { Goal } from "@/types";
+import type { Goal, GoalHorizon } from "@/types";
+
+const HORIZON_ORDER: GoalHorizon[] = ["vision", "annual", "quarter", "monthly", "weekly"];
 
 export function Goals() {
   const goals = useStore((s) => s.goals).filter((g) => !g.archivedAt);
   const quests = useStore((s) => s.quests);
   const archiveGoal = useStore((s) => s.archiveGoal);
+  const setGoalHorizon = useStore((s) => s.setGoalHorizon);
   const [goalOpen, setGoalOpen] = useState(false);
+
+  const grouped = useMemo(
+    () =>
+      HORIZON_ORDER.map((h) => ({
+        horizon: h,
+        goals: goals.filter((g) => g.horizon === h),
+      })).filter((group) => group.goals.length > 0),
+    [goals],
+  );
 
   return (
     <div className="space-y-6">
       <header>
         <h1 className="text-xl font-black tracking-tight">Goals</h1>
-        <p className="text-xs text-muted">Vision → Goals → Quests. Every quest ladders up to here.</p>
+        <p className="text-xs text-muted">
+          Vision → Goals → Quests. Every quest ladders up to here.
+        </p>
       </header>
 
       <button onClick={() => setGoalOpen(true)} className="btn-primary w-full">
         <span className="font-mono">/goal</span> Define a new objective
       </button>
 
-      <section>
-        <SectionTitle>Active goals ({goals.length})</SectionTitle>
-        {goals.length === 0 ? (
-          <EmptyState
-            icon="⌖"
-            title="No goals yet"
-            subtitle="Your kingdom starts with a single objective. Use /goal to define one and get an instant roadmap."
-          />
-        ) : (
-          <div className="space-y-3">
-            {goals.map((g) => (
-              <GoalRow key={g.id} goal={g} quests={quests} onArchive={() => archiveGoal(g.id)} />
-            ))}
-          </div>
-        )}
-      </section>
+      {goals.length === 0 ? (
+        <EmptyState
+          icon="⌖"
+          title="No goals yet"
+          subtitle="Your kingdom starts with a single objective. Use /goal to define one and get an instant roadmap."
+        />
+      ) : (
+        <div className="space-y-6">
+          {grouped.map((group) => (
+            <section key={group.horizon}>
+              <SectionTitle>
+                {HORIZON_LABEL[group.horizon]} · {group.goals.length}
+              </SectionTitle>
+              <div className="space-y-3">
+                {group.goals.map((g) => (
+                  <GoalRow
+                    key={g.id}
+                    goal={g}
+                    quests={quests}
+                    onArchive={() => archiveGoal(g.id)}
+                    onHorizon={(h) => setGoalHorizon(g.id, h)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
 
       <GoalCommand open={goalOpen} onClose={() => setGoalOpen(false)} />
     </div>
@@ -48,10 +74,12 @@ function GoalRow({
   goal,
   quests,
   onArchive,
+  onHorizon,
 }: {
   goal: Goal;
   quests: ReturnType<typeof useStore.getState>["quests"];
   onArchive: () => void;
+  onHorizon: (h: GoalHorizon) => void;
 }) {
   const meta = attributeMeta(goal.attribute);
   const linked = useMemo(() => quests.filter((q) => q.goalId === goal.id), [quests, goal.id]);
@@ -64,7 +92,6 @@ function GoalRow({
         <div className="min-w-0">
           <div className="text-sm font-bold">{goal.title}</div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <span className="chip">{HORIZON_LABEL[goal.horizon] ?? goal.horizon}</span>
             <span className="chip" style={{ color: meta.color, borderColor: `${meta.color}55` }}>
               {meta.icon} {meta.label}
             </span>
@@ -84,6 +111,21 @@ function GoalRow({
           </span>
         </div>
         <ProgressBar value={progress} color={meta.color} height={6} />
+      </div>
+
+      <div className="mt-3 flex items-center gap-2">
+        <span className="label">Horizon</span>
+        <select
+          value={goal.horizon}
+          onChange={(e) => onHorizon(e.target.value as GoalHorizon)}
+          className="rounded-lg border border-border bg-elevated px-2 py-1 text-xs text-ink outline-none focus:border-primary/60"
+        >
+          {HORIZON_ORDER.map((h) => (
+            <option key={h} value={h}>
+              {HORIZON_LABEL[h]}
+            </option>
+          ))}
+        </select>
       </div>
     </div>
   );

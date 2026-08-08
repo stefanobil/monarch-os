@@ -5,12 +5,16 @@ import type {
   Difficulty,
   Goal,
   GoalHorizon,
+  Habit,
+  HabitFrequency,
+  HabitLog,
   MonarchState,
   Quest,
 } from "@/types";
 import { ATTRIBUTE_KEYS } from "@/lib/constants";
 import { decomposeGoal, xpForDifficulty } from "@/lib/decompose";
 import { getLevelProgress, levelForXp } from "@/lib/xp";
+import { loggedToday } from "@/lib/habits";
 import { todayISO, uid } from "@/lib/util";
 
 /** Result returned when completing a quest, so the UI can animate feedback. */
@@ -31,7 +35,11 @@ interface Actions {
     parentId?: string | null;
   }) => Goal;
   /** The /goal command: create a goal and auto-generate its starter quests. */
-  runGoalCommand: (text: string) => { goal: Goal; questCount: number };
+  runGoalCommand: (text: string, horizon?: GoalHorizon) => {
+    goal: Goal;
+    questCount: number;
+  };
+  setGoalHorizon: (goalId: string, horizon: GoalHorizon) => void;
   archiveGoal: (goalId: string) => void;
   addQuest: (input: {
     title: string;
@@ -43,6 +51,17 @@ interface Actions {
   completeQuest: (questId: string) => CompletionResult | null;
   uncompleteQuest: (questId: string) => void;
   deleteQuest: (questId: string) => void;
+  addHabit: (input: {
+    name: string;
+    frequency: HabitFrequency;
+    attribute: AttributeKey;
+    difficulty: Difficulty;
+    weeklyTarget?: number;
+    goalId?: string | null;
+  }) => Habit;
+  /** Toggle today's completion for a habit. Returns feedback when newly logged. */
+  toggleHabitToday: (habitId: string) => CompletionResult | null;
+  deleteHabit: (habitId: string) => void;
   setDailyTarget: (xp: number) => void;
   resetAll: () => void;
 }
@@ -67,8 +86,22 @@ function initialState(): MonarchState {
     },
     goals: [],
     quests: [],
+    habits: [],
+    habitLogs: [],
     attributes: emptyAttributes(),
     dailyXpTarget: 100,
+  };
+}
+
+/** Shared XP application used by quest completion and habit logging. */
+function applyXp(
+  s: MonarchState,
+  attribute: AttributeKey,
+  xp: number,
+): Pick<MonarchState, "profile" | "attributes"> {
+  return {
+    profile: { ...s.profile, totalXp: s.profile.totalXp + xp },
+    attributes: { ...s.attributes, [attribute]: s.attributes[attribute] + xp },
   };
 }
 
@@ -96,13 +129,13 @@ export const useStore = create<Store>()(
         return goal;
       },
 
-      runGoalCommand: (text) => {
+      runGoalCommand: (text, horizon = "quarter") => {
         const decomposition = decomposeGoal(text);
         const goal = get().addGoal({
           title: text,
           attribute: decomposition.attribute,
           metric: decomposition.metric,
-          horizon: "quarter",
+          horizon,
         });
         const today = todayISO();
         const newQuests: Quest[] = decomposition.quests.map((q) => ({
@@ -120,6 +153,11 @@ export const useStore = create<Store>()(
         set((s) => ({ quests: [...newQuests, ...s.quests] }));
         return { goal, questCount: newQuests.length };
       },
+
+      setGoalHorizon: (goalId, horizon) =>
+        set((s) => ({
+          goals: s.goals.map((g) => (g.id === goalId ? { ...g, horizon } : g)),
+        })),
 
       archiveGoal: (goalId) =>
         set((s) => ({
@@ -199,6 +237,68 @@ export const useStore = create<Store>()(
         set((s) => ({ quests: s.quests.filter((q) => q.id !== questId) }));
       },
 
+      addHabit: (input) => {
+        const habit: Habit = {
+          id: uid("hab_"),
+          name: input.name.trim(),
+          frequency: input.frequency,
+          weeklyTarget: Math.min(7, Math.max(1, input.weeklyTarget ?? 4)),
+          attribute: input.attribute,
+          goalId: input.goalId ?? null,
+          xp: xpForDifficulty(input.difficulty),
+          createdAt: new Date().toISOString(),
+          archivedAt: null,
+        };
+        set((s) => ({ habits: [habit, ...s.habits] }));
+        return habit;
+      },
+
+      toggleHabitToday: (habitId) => {
+        const habit = get().habits.find((h) => h.id === habitId);
+        if (!habit) return null;
+        const today = todayISO();
+
+        // Already logged today → undo (remove log, roll back XP).
+        if (loggedToday(habit, get().habitLogs, today)) {
+          set((s) => ({
+            habitLogs: s.habitLogs.filter(
+              (l) => !(l.habitId === habitId && l.date === today),
+            ),
+            profile: { ...s.profile, totalXp: Math.max(0, s.profile.totalXp - habit.xp) },
+            attributes: {
+              ...s.attributes,
+              [habit.attribute]: Math.max(0, s.attributes[habit.attribute] - habit.xp),
+            },
+          }));
+          return null;
+        }
+
+        const before = levelForXp(get().profile.totalXp);
+        const after = levelForXp(get().profile.totalXp + habit.xp);
+        const logEntry: HabitLog = {
+          id: uid("hl_"),
+          habitId,
+          date: today,
+          xp: habit.xp,
+        };
+        set((s) => ({
+          habitLogs: [...s.habitLogs, logEntry],
+          ...applyXp(s, habit.attribute, habit.xp),
+        }));
+        return {
+          xpGained: habit.xp,
+          attribute: habit.attribute,
+          leveledUp: after > before,
+          newLevel: after,
+        };
+      },
+
+      deleteHabit: (habitId) =>
+        set((s) => ({
+          habits: s.habits.filter((h) => h.id !== habitId),
+          habitLogs: s.habitLogs.filter((l) => l.habitId !== habitId),
+        })),
+
       setDailyTarget: (xp) =>
         set(() => ({ dailyXpTarget: Math.max(10, Math.round(xp)) })),
 
@@ -206,7 +306,7 @@ export const useStore = create<Store>()(
     }),
     {
       name: "monarch-os:v1",
-      version: 1,
+      version: 2,
     },
   ),
 );

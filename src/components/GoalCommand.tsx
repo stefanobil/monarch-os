@@ -2,8 +2,12 @@ import { useMemo, useState } from "react";
 import { Sheet } from "./ui";
 import { useStore } from "@/store/useStore";
 import { decomposeGoal } from "@/lib/decompose";
-import { attributeMeta, DIFFICULTY } from "@/lib/constants";
+import { attributeMeta, DIFFICULTY, HORIZON_LABEL } from "@/lib/constants";
 import { xpForDifficulty } from "@/lib/decompose";
+import type { GoalHorizon } from "@/types";
+import { cx } from "@/lib/util";
+
+const HORIZONS: GoalHorizon[] = ["vision", "annual", "quarter", "monthly", "weekly"];
 
 /**
  * The /goal command. Type an objective; it is decomposed into an attribute
@@ -13,6 +17,7 @@ import { xpForDifficulty } from "@/lib/decompose";
 export function GoalCommand({ open, onClose }: { open: boolean; onClose: () => void }) {
   const runGoalCommand = useStore((s) => s.runGoalCommand);
   const [text, setText] = useState("");
+  const [horizon, setHorizon] = useState<GoalHorizon>("quarter");
 
   const preview = useMemo(
     () => (text.trim().length >= 3 ? decomposeGoal(text) : null),
@@ -21,7 +26,7 @@ export function GoalCommand({ open, onClose }: { open: boolean; onClose: () => v
 
   const submit = () => {
     if (text.trim().length < 3) return;
-    runGoalCommand(text.trim());
+    runGoalCommand(text.trim(), horizon);
     setText("");
     onClose();
   };
@@ -51,6 +56,26 @@ export function GoalCommand({ open, onClose }: { open: boolean; onClose: () => v
                 className="chip hover:border-primary/50 hover:text-ink"
               >
                 {ex}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="label mb-2">Horizon</div>
+          <div className="flex flex-wrap gap-1.5">
+            {HORIZONS.map((h) => (
+              <button
+                key={h}
+                onClick={() => setHorizon(h)}
+                className={cx(
+                  "chip",
+                  horizon === h
+                    ? "border-primary/60 text-primary-soft"
+                    : "hover:text-ink",
+                )}
+              >
+                {HORIZON_LABEL[h]}
               </button>
             ))}
           </div>

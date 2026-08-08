@@ -84,11 +84,40 @@ export interface AttributeState {
   xp: number;
 }
 
+export type HabitFrequency = "daily" | "weekly";
+
+/**
+ * A recurring commitment. Unlike a quest (a one-off), a habit repeats and
+ * accrues a streak. Its whole point is sustainable consistency.
+ */
+export interface Habit {
+  id: string;
+  name: string;
+  frequency: HabitFrequency;
+  /** For weekly habits: target completions per week (1..7). */
+  weeklyTarget: number;
+  attribute: AttributeKey;
+  goalId: string | null;
+  xp: number;
+  createdAt: string;
+  archivedAt?: string | null;
+}
+
+/** One completion record. Keyed by local date (YYYY-MM-DD). */
+export interface HabitLog {
+  id: string;
+  habitId: string;
+  date: string;
+  xp: number;
+}
+
 /** Persisted application state (the whole save file). */
 export interface MonarchState {
   profile: Profile;
   goals: Goal[];
   quests: Quest[];
+  habits: Habit[];
+  habitLogs: HabitLog[];
   attributes: Record<AttributeKey, number>;
   /** Daily XP target used by the Home dashboard progress ring. */
   dailyXpTarget: number;
