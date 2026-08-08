@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useStore, useLevel } from "@/store/useStore";
 import { ProgressBar, ProgressRing, SectionTitle, EmptyState } from "@/components/ui";
 import { RankBadge } from "@/components/RankBadge";
+import { Avatar } from "@/components/Avatar";
 import { QuestCard } from "@/components/QuestCard";
 import { HabitCard } from "@/components/HabitCard";
 import { WeeklyPulse } from "@/components/WeeklyPulse";
@@ -56,19 +57,38 @@ export function Home() {
   return (
     <div className="space-y-6">
       {/* WHO AM I? */}
-      <header className="flex items-center gap-3">
-        <RankBadge rank={level.rank} size="lg" />
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-lg font-bold">{profile.name}</div>
-          <div className="text-xs text-muted">
-            Level {level.level} · Rank {level.rank}
-            {nr && <span className="text-faint"> · {nr.rank} at Lv {nr.atLevel}</span>}
+      <header className="space-y-2">
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Avatar profile={profile} size={52} />
+            <div className="absolute -bottom-1.5 -right-1.5">
+              <RankBadge rank={level.rank} size="sm" />
+            </div>
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-lg font-bold">{profile.name}</div>
+            <div className="text-xs text-muted">
+              Level {level.level} · Rank {level.rank}
+              {nr && (
+                <span className="text-faint">
+                  {" "}
+                  · {nr.rank} at Lv {nr.atLevel}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-sm font-bold text-primary-soft">
+              {level.totalXp.toLocaleString()}
+            </div>
+            <div className="text-[10px] uppercase tracking-wider text-faint">Total XP</div>
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-sm font-bold text-primary-soft">{level.totalXp.toLocaleString()}</div>
-          <div className="text-[10px] uppercase tracking-wider text-faint">Total XP</div>
-        </div>
+        {profile.identity && (
+          <p className="line-clamp-2 rounded-lg border border-border/60 bg-surface/60 px-3 py-2 text-xs italic text-muted">
+            “{profile.identity}”
+          </p>
+        )}
       </header>
 
       {/* Level progress */}

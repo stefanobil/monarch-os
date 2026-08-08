@@ -10,6 +10,7 @@ export function AddHabit({ open, onClose }: { open: boolean; onClose: () => void
   const goals = useStore((s) => s.goals).filter((g) => !g.archivedAt);
 
   const [name, setName] = useState("");
+  const [note, setNote] = useState("");
   const [frequency, setFrequency] = useState<HabitFrequency>("daily");
   const [weeklyTarget, setWeeklyTarget] = useState(4);
   const [attribute, setAttribute] = useState<AttributeKey>("discipline");
@@ -18,8 +19,9 @@ export function AddHabit({ open, onClose }: { open: boolean; onClose: () => void
 
   const submit = () => {
     if (name.trim().length < 2) return;
-    addHabit({ name, frequency, weeklyTarget, attribute, difficulty, goalId: goalId || null });
+    addHabit({ name, note, frequency, weeklyTarget, attribute, difficulty, goalId: goalId || null });
     setName("");
+    setNote("");
     setGoalId("");
     onClose();
   };
@@ -34,6 +36,14 @@ export function AddHabit({ open, onClose }: { open: boolean; onClose: () => void
           onKeyDown={(e) => e.key === "Enter" && submit()}
           placeholder="e.g. Train, Read, Deep work"
           className="input"
+        />
+
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Why it matters / how to do it (optional)"
+          rows={2}
+          className="input resize-none"
         />
 
         <div>

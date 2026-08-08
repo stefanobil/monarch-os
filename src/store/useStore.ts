@@ -9,6 +9,7 @@ import type {
   HabitFrequency,
   HabitLog,
   MonarchState,
+  Profile,
   Quest,
 } from "@/types";
 import { ATTRIBUTE_KEYS } from "@/lib/constants";
@@ -27,6 +28,8 @@ export interface CompletionResult {
 
 interface Actions {
   renameProfile: (name: string) => void;
+  /** Patch any subset of editable profile fields (avatar, identity, metrics…). */
+  updateProfile: (patch: Partial<Profile>) => void;
   addGoal: (input: {
     title: string;
     horizon?: GoalHorizon;
@@ -43,6 +46,7 @@ interface Actions {
   archiveGoal: (goalId: string) => void;
   addQuest: (input: {
     title: string;
+    description?: string;
     attribute: AttributeKey;
     difficulty: Difficulty;
     goalId?: string | null;
@@ -53,6 +57,7 @@ interface Actions {
   deleteQuest: (questId: string) => void;
   addHabit: (input: {
     name: string;
+    note?: string;
     frequency: HabitFrequency;
     attribute: AttributeKey;
     difficulty: Difficulty;
@@ -113,6 +118,9 @@ export const useStore = create<Store>()(
       renameProfile: (name) =>
         set((s) => ({ profile: { ...s.profile, name: name.trim() || "Monarch" } })),
 
+      updateProfile: (patch) =>
+        set((s) => ({ profile: { ...s.profile, ...patch } })),
+
       addGoal: (input) => {
         const goal: Goal = {
           id: uid("goal_"),
@@ -170,6 +178,7 @@ export const useStore = create<Store>()(
         const quest: Quest = {
           id: uid("qst_"),
           title: input.title.trim(),
+          description: input.description?.trim() || undefined,
           goalId: input.goalId ?? null,
           attribute: input.attribute,
           difficulty: input.difficulty,
@@ -241,6 +250,7 @@ export const useStore = create<Store>()(
         const habit: Habit = {
           id: uid("hab_"),
           name: input.name.trim(),
+          note: input.note?.trim() || undefined,
           frequency: input.frequency,
           weeklyTarget: Math.min(7, Math.max(1, input.weeklyTarget ?? 4)),
           attribute: input.attribute,

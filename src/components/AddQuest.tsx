@@ -3,22 +3,35 @@ import { Sheet } from "./ui";
 import { useStore } from "@/store/useStore";
 import { ATTRIBUTES, DIFFICULTY, DIFFICULTY_ORDER } from "@/lib/constants";
 import type { AttributeKey, Difficulty } from "@/types";
-import { cx } from "@/lib/util";
+import { cx, todayISO } from "@/lib/util";
 
 export function AddQuest({ open, onClose }: { open: boolean; onClose: () => void }) {
   const addQuest = useStore((s) => s.addQuest);
   const goals = useStore((s) => s.goals).filter((g) => !g.archivedAt);
 
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [attribute, setAttribute] = useState<AttributeKey>("discipline");
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const [goalId, setGoalId] = useState<string>("");
+  const [when, setWhen] = useState<"today" | "tomorrow">("today");
 
   const submit = () => {
     if (title.trim().length < 2) return;
-    addQuest({ title, attribute, difficulty, goalId: goalId || null });
+    const d = new Date();
+    if (when === "tomorrow") d.setDate(d.getDate() + 1);
+    addQuest({
+      title,
+      description,
+      attribute,
+      difficulty,
+      goalId: goalId || null,
+      scheduledFor: todayISO(d),
+    });
     setTitle("");
+    setDescription("");
     setGoalId("");
+    setWhen("today");
     onClose();
   };
 
@@ -33,6 +46,34 @@ export function AddQuest({ open, onClose }: { open: boolean; onClose: () => void
           placeholder="What will you do?"
           className="input"
         />
+
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Notes / details (optional)"
+          rows={2}
+          className="input resize-none"
+        />
+
+        <div>
+          <div className="label mb-2">When</div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(["today", "tomorrow"] as const).map((w) => (
+              <button
+                key={w}
+                onClick={() => setWhen(w)}
+                className={cx(
+                  "rounded-lg border px-3 py-2 text-xs font-semibold capitalize transition-colors",
+                  when === w
+                    ? "border-primary bg-elevated text-primary-soft"
+                    : "border-border text-muted",
+                )}
+              >
+                {w}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div>
           <div className="label mb-2">Attribute</div>

@@ -45,6 +45,9 @@ export function QuestCard({ quest, goalTitle }: { quest: Quest; goalTitle?: stri
         <div className={cx("truncate text-sm font-semibold", done && "line-through")}>
           {quest.title}
         </div>
+        {quest.description && (
+          <div className="mt-0.5 line-clamp-2 text-xs text-muted">{quest.description}</div>
+        )}
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           <span className="chip" style={{ color: meta.color, borderColor: `${meta.color}55` }}>
             {meta.icon} {meta.label}

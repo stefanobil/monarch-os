@@ -39,6 +39,7 @@ export function HabitCard({ habit, showDelete = true }: { habit: Habit; showDele
 
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold">{habit.name}</div>
+        {habit.note && <div className="mt-0.5 line-clamp-2 text-xs text-muted">{habit.note}</div>}
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           <span className="chip" style={{ color: meta.color, borderColor: `${meta.color}55` }}>
             {meta.icon} {meta.label}

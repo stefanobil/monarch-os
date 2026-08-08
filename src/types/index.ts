@@ -41,6 +41,16 @@ export interface Profile {
   id: string;
   name: string;
   avatarSeed: string;
+  /** Downscaled profile photo as a data URL, if the user uploaded one. */
+  avatarImage?: string;
+  /** Emoji avatar, used when no photo is set. */
+  avatarEmoji?: string;
+  /** "The person I'm becoming" — the identity the whole system serves. */
+  identity?: string;
+  /** Optional body metrics. Height is static; weight links to Body goals. */
+  heightCm?: number;
+  weightKg?: number;
+  targetWeightKg?: number;
   /** All-time XP earned. Drives level + rank. */
   totalXp: number;
   createdAt: string;
@@ -93,6 +103,8 @@ export type HabitFrequency = "daily" | "weekly";
 export interface Habit {
   id: string;
   name: string;
+  /** Optional context — why this habit matters, or how to do it. */
+  note?: string;
   frequency: HabitFrequency;
   /** For weekly habits: target completions per week (1..7). */
   weeklyTarget: number;
