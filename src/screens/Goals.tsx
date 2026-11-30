@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useStore } from "@/store/useStore";
 import { SectionTitle, EmptyState, ProgressBar } from "@/components/ui";
 import { GoalCommand } from "@/components/GoalCommand";
+import { GoalEditor } from "@/components/GoalEditor";
 import { BossCard } from "@/components/BossCard";
 import { AddBoss } from "@/components/AddBoss";
 import { attributeMeta, HORIZON_LABEL } from "@/lib/constants";
@@ -117,6 +118,7 @@ function GoalRow({
   const linked = useMemo(() => quests.filter((q) => q.goalId === goal.id), [quests, goal.id]);
   const done = linked.filter((q) => q.status === "done").length;
   const progress = linked.length ? done / linked.length : 0;
+  const [editing, setEditing] = useState(false);
 
   return (
     <div className="card p-4" style={{ borderLeft: `3px solid ${meta.color}` }}>
@@ -130,9 +132,14 @@ function GoalRow({
             {goal.metric && <span className="chip text-success">◈ {goal.metric}</span>}
           </div>
         </div>
-        <button onClick={onArchive} className="shrink-0 text-xs text-faint hover:text-danger">
-          archive
-        </button>
+        <div className="flex shrink-0 gap-2">
+          <button onClick={() => setEditing(true)} className="text-xs text-faint hover:text-primary-soft">
+            edit
+          </button>
+          <button onClick={onArchive} className="text-xs text-faint hover:text-danger">
+            archive
+          </button>
+        </div>
       </div>
 
       <div className="mt-3">
@@ -159,6 +166,8 @@ function GoalRow({
           ))}
         </select>
       </div>
+
+      {editing && <GoalEditor open={editing} goal={goal} onClose={() => setEditing(false)} />}
     </div>
   );
 }

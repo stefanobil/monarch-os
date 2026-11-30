@@ -1,13 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sheet } from "./ui";
 import { useStore } from "@/store/useStore";
 import { ATTRIBUTES, DIFFICULTY, DIFFICULTY_ORDER } from "@/lib/constants";
-import type { AttributeKey, Difficulty, HabitFrequency } from "@/types";
+import type { AttributeKey, Difficulty, Habit, HabitFrequency } from "@/types";
 import { cx } from "@/lib/util";
 
-export function AddHabit({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Map a habit's stored XP back to the closest difficulty band for editing. */
+function difficultyForXp(xp: number): Difficulty {
+  const exact = DIFFICULTY_ORDER.find((d) => DIFFICULTY[d].defaultXp === xp);
+  if (exact) return exact;
+  return DIFFICULTY_ORDER.reduce((best, d) =>
+    Math.abs(DIFFICULTY[d].defaultXp - xp) < Math.abs(DIFFICULTY[best].defaultXp - xp) ? d : best,
+  );
+}
+
+/** Create a new habit, or edit an existing one when `habit` is provided. */
+export function AddHabit({
+  open,
+  onClose,
+  habit = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  habit?: Habit | null;
+}) {
   const addHabit = useStore((s) => s.addHabit);
+  const updateHabit = useStore((s) => s.updateHabit);
   const goals = useStore((s) => s.goals).filter((g) => !g.archivedAt);
+  const isEdit = habit !== null;
 
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
@@ -17,17 +37,28 @@ export function AddHabit({ open, onClose }: { open: boolean; onClose: () => void
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const [goalId, setGoalId] = useState("");
 
+  useEffect(() => {
+    setName(habit?.name ?? "");
+    setNote(habit?.note ?? "");
+    setFrequency(habit?.frequency ?? "daily");
+    setWeeklyTarget(habit?.weeklyTarget ?? 4);
+    setAttribute(habit?.attribute ?? "discipline");
+    setDifficulty(habit ? difficultyForXp(habit.xp) : "medium");
+    setGoalId(habit?.goalId ?? "");
+  }, [habit, open]);
+
   const submit = () => {
     if (name.trim().length < 2) return;
-    addHabit({ name, note, frequency, weeklyTarget, attribute, difficulty, goalId: goalId || null });
-    setName("");
-    setNote("");
-    setGoalId("");
+    if (isEdit && habit) {
+      updateHabit(habit.id, { name, note, frequency, weeklyTarget, attribute, difficulty });
+    } else {
+      addHabit({ name, note, frequency, weeklyTarget, attribute, difficulty, goalId: goalId || null });
+    }
     onClose();
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="New habit">
+    <Sheet open={open} onClose={onClose} title={isEdit ? "Edit habit" : "New habit"}>
       <div className="space-y-4">
         <input
           autoFocus
@@ -118,7 +149,7 @@ export function AddHabit({ open, onClose }: { open: boolean; onClose: () => void
           </div>
         </div>
 
-        {goals.length > 0 && (
+        {!isEdit && goals.length > 0 && (
           <div>
             <div className="label mb-2">Link to goal (optional)</div>
             <select
@@ -137,7 +168,7 @@ export function AddHabit({ open, onClose }: { open: boolean; onClose: () => void
         )}
 
         <button onClick={submit} disabled={name.trim().length < 2} className="btn-primary w-full">
-          Add habit
+          {isEdit ? "Save changes" : "Add habit"}
         </button>
       </div>
     </Sheet>

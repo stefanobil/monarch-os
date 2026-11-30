@@ -48,6 +48,10 @@ interface Actions {
     questCount: number;
   };
   setGoalHorizon: (goalId: string, horizon: GoalHorizon) => void;
+  updateGoal: (
+    goalId: string,
+    patch: Partial<Pick<Goal, "title" | "attribute" | "metric" | "horizon">>,
+  ) => void;
   archiveGoal: (goalId: string) => void;
   addQuest: (input: {
     title: string;
@@ -60,6 +64,13 @@ interface Actions {
   completeQuest: (questId: string) => CompletionResult | null;
   uncompleteQuest: (questId: string) => void;
   deleteQuest: (questId: string) => void;
+  /** Edit an active quest. Difficulty/attribute changes are ignored once done. */
+  updateQuest: (
+    questId: string,
+    patch: Partial<Pick<Quest, "title" | "description" | "attribute" | "difficulty" | "scheduledFor">>,
+  ) => void;
+  /** Move every overdue (past, still-active) quest to today. Returns the count. */
+  carryOverdueToToday: () => number;
   addHabit: (input: {
     name: string;
     note?: string;
@@ -72,6 +83,12 @@ interface Actions {
   /** Toggle today's completion for a habit. Returns feedback when newly logged. */
   toggleHabitToday: (habitId: string) => CompletionResult | null;
   deleteHabit: (habitId: string) => void;
+  updateHabit: (
+    habitId: string,
+    patch: Partial<Pick<Habit, "name" | "note" | "frequency" | "weeklyTarget" | "attribute">> & {
+      difficulty?: Difficulty;
+    },
+  ) => void;
   addBoss: (input: { title: string; goalId?: string | null; attribute?: AttributeKey }) => Boss;
   addBossMilestone: (bossId: string, label: string, hp: number) => void;
   /** Toggle a milestone. Returns XP feedback when this defeats the boss. */
@@ -79,6 +96,8 @@ interface Actions {
   deleteBossMilestone: (bossId: string, milestoneId: string) => void;
   deleteBoss: (bossId: string) => void;
   setDailyTarget: (xp: number) => void;
+  /** Replace the entire save file (used by Import). Caller must validate first. */
+  replaceState: (state: MonarchState) => void;
   resetAll: () => void;
 }
 
@@ -179,6 +198,21 @@ export const useStore = create<Store>()(
           goals: s.goals.map((g) => (g.id === goalId ? { ...g, horizon } : g)),
         })),
 
+      updateGoal: (goalId, patch) =>
+        set((s) => ({
+          goals: s.goals.map((g) =>
+            g.id === goalId
+              ? {
+                  ...g,
+                  ...patch,
+                  title: patch.title !== undefined ? patch.title.trim() || g.title : g.title,
+                  metric:
+                    patch.metric !== undefined ? patch.metric.trim() || undefined : g.metric,
+                }
+              : g,
+          ),
+        })),
+
       archiveGoal: (goalId) =>
         set((s) => ({
           goals: s.goals.map((g) =>
@@ -258,6 +292,44 @@ export const useStore = create<Store>()(
         set((s) => ({ quests: s.quests.filter((q) => q.id !== questId) }));
       },
 
+      updateQuest: (questId, patch) =>
+        set((s) => ({
+          quests: s.quests.map((q) => {
+            if (q.id !== questId) return q;
+            const next: Quest = { ...q };
+            if (patch.title !== undefined) next.title = patch.title.trim() || q.title;
+            if (patch.description !== undefined)
+              next.description = patch.description.trim() || undefined;
+            if (patch.scheduledFor !== undefined) next.scheduledFor = patch.scheduledFor;
+            // Attribute/difficulty (and the XP they imply) are locked once a
+            // quest is done, so edits can never desync earned totals.
+            if (q.status !== "done") {
+              if (patch.attribute !== undefined) next.attribute = patch.attribute;
+              if (patch.difficulty !== undefined) {
+                next.difficulty = patch.difficulty;
+                next.xp = xpForDifficulty(patch.difficulty);
+              }
+            }
+            return next;
+          }),
+        })),
+
+      carryOverdueToToday: () => {
+        const today = todayISO();
+        const overdue = get().quests.filter(
+          (q) => q.status === "active" && q.scheduledFor < today,
+        );
+        if (overdue.length === 0) return 0;
+        set((s) => ({
+          quests: s.quests.map((q) =>
+            q.status === "active" && q.scheduledFor < today
+              ? { ...q, scheduledFor: today }
+              : q,
+          ),
+        }));
+        return overdue.length;
+      },
+
       addHabit: (input) => {
         const habit: Habit = {
           id: uid("hab_"),
@@ -319,6 +391,23 @@ export const useStore = create<Store>()(
         set((s) => ({
           habits: s.habits.filter((h) => h.id !== habitId),
           habitLogs: s.habitLogs.filter((l) => l.habitId !== habitId),
+        })),
+
+      updateHabit: (habitId, patch) =>
+        set((s) => ({
+          habits: s.habits.map((h) => {
+            if (h.id !== habitId) return h;
+            const next: Habit = { ...h };
+            if (patch.name !== undefined) next.name = patch.name.trim() || h.name;
+            if (patch.note !== undefined) next.note = patch.note.trim() || undefined;
+            if (patch.frequency !== undefined) next.frequency = patch.frequency;
+            if (patch.weeklyTarget !== undefined)
+              next.weeklyTarget = Math.min(7, Math.max(1, patch.weeklyTarget));
+            if (patch.attribute !== undefined) next.attribute = patch.attribute;
+            // Changing XP only affects future completions; past logs keep theirs.
+            if (patch.difficulty !== undefined) next.xp = xpForDifficulty(patch.difficulty);
+            return next;
+          }),
         })),
 
       addBoss: (input) => {
@@ -419,6 +508,8 @@ export const useStore = create<Store>()(
 
       setDailyTarget: (xp) =>
         set(() => ({ dailyXpTarget: Math.max(10, Math.round(xp)) })),
+
+      replaceState: (state) => set(() => ({ ...state })),
 
       resetAll: () => set(() => ({ ...initialState() })),
     }),

@@ -1,13 +1,24 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sheet } from "./ui";
 import { useStore } from "@/store/useStore";
 import { ATTRIBUTES, DIFFICULTY, DIFFICULTY_ORDER } from "@/lib/constants";
-import type { AttributeKey, Difficulty } from "@/types";
+import type { AttributeKey, Difficulty, Quest } from "@/types";
 import { cx, todayISO } from "@/lib/util";
 
-export function AddQuest({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Create a new quest, or edit an existing one when `quest` is provided. */
+export function AddQuest({
+  open,
+  onClose,
+  quest = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  quest?: Quest | null;
+}) {
   const addQuest = useStore((s) => s.addQuest);
+  const updateQuest = useStore((s) => s.updateQuest);
   const goals = useStore((s) => s.goals).filter((g) => !g.archivedAt);
+  const isEdit = quest !== null;
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -16,27 +27,29 @@ export function AddQuest({ open, onClose }: { open: boolean; onClose: () => void
   const [goalId, setGoalId] = useState<string>("");
   const [when, setWhen] = useState<"today" | "tomorrow">("today");
 
+  useEffect(() => {
+    setTitle(quest?.title ?? "");
+    setDescription(quest?.description ?? "");
+    setAttribute(quest?.attribute ?? "discipline");
+    setDifficulty(quest?.difficulty ?? "medium");
+    setGoalId(quest?.goalId ?? "");
+    setWhen("today");
+  }, [quest, open]);
+
   const submit = () => {
     if (title.trim().length < 2) return;
-    const d = new Date();
-    if (when === "tomorrow") d.setDate(d.getDate() + 1);
-    addQuest({
-      title,
-      description,
-      attribute,
-      difficulty,
-      goalId: goalId || null,
-      scheduledFor: todayISO(d),
-    });
-    setTitle("");
-    setDescription("");
-    setGoalId("");
-    setWhen("today");
+    if (isEdit && quest) {
+      updateQuest(quest.id, { title, description, attribute, difficulty });
+    } else {
+      const d = new Date();
+      if (when === "tomorrow") d.setDate(d.getDate() + 1);
+      addQuest({ title, description, attribute, difficulty, goalId: goalId || null, scheduledFor: todayISO(d) });
+    }
     onClose();
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="New quest">
+    <Sheet open={open} onClose={onClose} title={isEdit ? "Edit quest" : "New quest"}>
       <div className="space-y-4">
         <input
           autoFocus
@@ -55,25 +68,27 @@ export function AddQuest({ open, onClose }: { open: boolean; onClose: () => void
           className="input resize-none"
         />
 
-        <div>
-          <div className="label mb-2">When</div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {(["today", "tomorrow"] as const).map((w) => (
-              <button
-                key={w}
-                onClick={() => setWhen(w)}
-                className={cx(
-                  "rounded-lg border px-3 py-2 text-xs font-semibold capitalize transition-colors",
-                  when === w
-                    ? "border-primary bg-elevated text-primary-soft"
-                    : "border-border text-muted",
-                )}
-              >
-                {w}
-              </button>
-            ))}
+        {!isEdit && (
+          <div>
+            <div className="label mb-2">When</div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(["today", "tomorrow"] as const).map((w) => (
+                <button
+                  key={w}
+                  onClick={() => setWhen(w)}
+                  className={cx(
+                    "rounded-lg border px-3 py-2 text-xs font-semibold capitalize transition-colors",
+                    when === w
+                      ? "border-primary bg-elevated text-primary-soft"
+                      : "border-border text-muted",
+                  )}
+                >
+                  {w}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <div>
           <div className="label mb-2">Attribute</div>
@@ -115,7 +130,7 @@ export function AddQuest({ open, onClose }: { open: boolean; onClose: () => void
           </div>
         </div>
 
-        {goals.length > 0 && (
+        {!isEdit && goals.length > 0 && (
           <div>
             <div className="label mb-2">Link to goal (optional)</div>
             <select
@@ -134,7 +149,7 @@ export function AddQuest({ open, onClose }: { open: boolean; onClose: () => void
         )}
 
         <button onClick={submit} disabled={title.trim().length < 2} className="btn-primary w-full">
-          Add quest
+          {isEdit ? "Save changes" : "Add quest"}
         </button>
       </div>
     </Sheet>

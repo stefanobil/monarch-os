@@ -1,8 +1,10 @@
+import { useState } from "react";
 import type { Habit } from "@/types";
 import { useStore } from "@/store/useStore";
 import { attributeMeta } from "@/lib/constants";
 import { habitStreak, loggedToday, weekCompletions } from "@/lib/habits";
 import { celebrate } from "./Feedback";
+import { AddHabit } from "./AddHabit";
 import { cx } from "@/lib/util";
 
 export function HabitCard({ habit, showDelete = true }: { habit: Habit; showDelete?: boolean }) {
@@ -13,6 +15,7 @@ export function HabitCard({ habit, showDelete = true }: { habit: Habit; showDele
   const meta = attributeMeta(habit.attribute);
   const done = loggedToday(habit, logs);
   const streak = habitStreak(habit, logs);
+  const [editing, setEditing] = useState(false);
 
   const onToggle = () => {
     const result = toggle(habit.id);
@@ -65,15 +68,26 @@ export function HabitCard({ habit, showDelete = true }: { habit: Habit; showDele
         </div>
         <div className="text-[11px] font-semibold text-primary-soft">+{habit.xp}</div>
         {showDelete && (
-          <button
-            onClick={() => deleteHabit(habit.id)}
-            className="text-[10px] text-faint hover:text-danger"
-            aria-label="Delete habit"
-          >
-            remove
-          </button>
+          <div className="flex gap-1.5">
+            <button
+              onClick={() => setEditing(true)}
+              className="text-[10px] text-faint hover:text-primary-soft"
+              aria-label="Edit habit"
+            >
+              edit
+            </button>
+            <button
+              onClick={() => deleteHabit(habit.id)}
+              className="text-[10px] text-faint hover:text-danger"
+              aria-label="Delete habit"
+            >
+              remove
+            </button>
+          </div>
         )}
       </div>
+
+      {editing && <AddHabit open={editing} habit={habit} onClose={() => setEditing(false)} />}
     </div>
   );
 }

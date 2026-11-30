@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useStore, useLevel } from "@/store/useStore";
 import { Avatar } from "@/components/Avatar";
 import { ProfileEditor } from "@/components/ProfileEditor";
+import { BackupSection } from "@/components/BackupSection";
 import { SectionTitle } from "@/components/ui";
 import { RANKS } from "@/lib/xp";
 import { bmi, bmiCategory, weightToGoal } from "@/lib/metrics";
@@ -173,6 +174,8 @@ export function Profile() {
             className="w-full accent-primary"
           />
         </div>
+
+        <BackupSection />
 
         <div className="card p-4">
           <div className="label mb-2 text-danger">Danger zone</div>

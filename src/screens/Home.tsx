@@ -36,6 +36,12 @@ export function Home() {
   );
   const activeToday = todaysQuests.filter((q) => q.status !== "done");
 
+  const overdueQuests = useMemo(
+    () => quests.filter((q) => q.status === "active" && q.scheduledFor < today),
+    [quests, today],
+  );
+  const carryOverdueToToday = useStore((s) => s.carryOverdueToToday);
+
   const xpToday = useMemo(() => {
     const questXp = quests
       .filter((q) => q.status === "done" && q.completedAt?.startsWith(today))
@@ -180,6 +186,26 @@ export function Home() {
           </div>
         )}
       </section>
+
+      {/* Overdue quests */}
+      {overdueQuests.length > 0 && (
+        <section>
+          <SectionTitle
+            action={
+              <button onClick={() => carryOverdueToToday()} className="text-xs text-primary-soft">
+                Move all to today
+              </button>
+            }
+          >
+            <span className="text-danger">⏰ Overdue · {overdueQuests.length}</span>
+          </SectionTitle>
+          <div className="space-y-2">
+            {overdueQuests.map((q) => (
+              <QuestCard key={q.id} quest={q} goalTitle={goalTitleOf(q.goalId)} showReschedule />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* WHAT SHOULD I DO NOW? */}
       <section>
