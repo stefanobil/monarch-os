@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BottomNav, type Tab } from "@/components/BottomNav";
 import { FeedbackLayer } from "@/components/Feedback";
 import { SplashScreen } from "@/components/SplashScreen";
+import { OnboardingHost } from "@/components/Onboarding";
 import { Home } from "@/screens/Home";
 import { Goals } from "@/screens/Goals";
 import { Quests } from "@/screens/Quests";
@@ -37,6 +38,7 @@ export default function App() {
       </main>
 
       <FeedbackLayer />
+      <OnboardingHost />
       <BottomNav active={tab} onChange={setTab} />
     </div>
   );

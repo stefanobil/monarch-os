@@ -3,10 +3,13 @@ import { useStore, useLevel } from "@/store/useStore";
 import { Avatar } from "@/components/Avatar";
 import { ProfileEditor } from "@/components/ProfileEditor";
 import { BackupSection } from "@/components/BackupSection";
+import { InstallButton } from "@/components/InstallButton";
+import { openGuide } from "@/components/Onboarding";
 import { SectionTitle } from "@/components/ui";
 import { RANKS } from "@/lib/xp";
 import { bmi, bmiCategory, weightToGoal } from "@/lib/metrics";
 import { habitStreak } from "@/lib/habits";
+import { collectActivityDates, activeDayStreak, bestActiveDayStreak } from "@/lib/streak";
 import { attributeMeta } from "@/lib/constants";
 import { cx } from "@/lib/util";
 
@@ -28,6 +31,10 @@ export function Profile() {
   const activeGoals = goals.filter((g) => !g.archivedAt);
   const activeHabits = habits.filter((h) => !h.archivedAt);
 
+  const activityDates = collectActivityDates(quests, habitLogs);
+  const dayStreak = activeDayStreak(activityDates);
+  const bestStreak = bestActiveDayStreak(activityDates);
+
   const bmiValue = bmi(profile.weightKg, profile.heightCm);
   const weightGoal = weightToGoal(profile.weightKg, profile.targetWeightKg);
   const hasMetrics = profile.heightCm || profile.weightKg || profile.targetWeightKg;
@@ -41,6 +48,12 @@ export function Profile() {
           <div className="text-xs text-muted">
             Level {level.level} · Rank {level.rank} · {level.totalXp.toLocaleString()} XP
           </div>
+          {dayStreak > 0 && (
+            <div className="mt-0.5 text-xs font-bold text-warning">
+              🔥 {dayStreak}-day streak{" "}
+              <span className="font-normal text-faint">· best {bestStreak}</span>
+            </div>
+          )}
         </div>
         <button onClick={() => setEditOpen(true)} className="btn-ghost shrink-0 text-xs">
           Edit
@@ -176,6 +189,12 @@ export function Profile() {
         </div>
 
         <BackupSection />
+
+        <InstallButton />
+
+        <button onClick={openGuide} className="btn-ghost w-full">
+          📖 How to use the app
+        </button>
 
         <div className="card p-4">
           <div className="label mb-2 text-danger">Danger zone</div>

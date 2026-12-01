@@ -13,6 +13,7 @@ import { AddHabit } from "@/components/AddHabit";
 import { nextRank } from "@/lib/xp";
 import { isDueToday } from "@/lib/habits";
 import { isBossDefeated } from "@/lib/boss";
+import { collectActivityDates, activeDayStreak } from "@/lib/streak";
 import { todayISO } from "@/lib/util";
 
 export function Home() {
@@ -60,6 +61,16 @@ export function Home() {
 
   const activeBoss = bosses.find((b) => b.milestones.length > 0 && !isBossDefeated(b));
   const primaryGoal = goals.find((g) => !g.archivedAt);
+
+  const activityDates = useMemo(
+    () => collectActivityDates(quests, habitLogs),
+    [quests, habitLogs],
+  );
+  const dayStreak = activeDayStreak(activityDates, today);
+  const didSomethingToday = activityDates.has(today);
+  const hasDueWork =
+    !didSomethingToday &&
+    (overdueQuests.length > 0 || activeToday.length > 0 || dueHabits.length > 0);
   const goalTitleOf = (id: string | null) =>
     id ? goals.find((g) => g.id === id)?.title : undefined;
   const nr = nextRank(level.level);
@@ -94,12 +105,30 @@ export function Home() {
             <div className="text-[10px] uppercase tracking-wider text-faint">Total XP</div>
           </div>
         </div>
+        {dayStreak > 0 && (
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="font-bold text-warning">🔥 {dayStreak}-day streak</span>
+            <span className="text-faint">· keep it alive</span>
+          </div>
+        )}
         {profile.identity && (
           <p className="line-clamp-2 rounded-lg border border-border/60 bg-surface/60 px-3 py-2 text-xs italic text-muted">
             “{profile.identity}”
           </p>
         )}
       </header>
+
+      {/* In-app reminder / nudge */}
+      {hasDueWork && (
+        <div className="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+          <span className="text-lg">⚔</span>
+          <span className="flex-1 text-ink">
+            {dayStreak > 0
+              ? `Your ${dayStreak}-day streak is at risk — do one thing today to keep it.`
+              : "Your quests await. Complete one to start your streak."}
+          </span>
+        </div>
+      )}
 
       {/* Level progress */}
       <div className="card p-4">
